@@ -5,179 +5,151 @@ const session = require('express-session');
 const path = require('path');
 
 const app = express();
-const PORT = 3000;
+
+// ✅ Railway ใช้ PORT จาก environment
+const PORT = process.env.PORT || 3000;
 
 // ======================== MIDDLEWARE ========================
 app.use(bodyParser.urlencoded({ extended: true }));
 app.use(bodyParser.json());
+
+// static files (html, css, js)
 app.use(express.static(path.join(__dirname, 'public')));
+
+// session
 app.use(session({
     secret: 'secret-key',
     resave: false,
     saveUninitialized: true
 }));
 
-// ======================== MYSQL CONNECT ========================
-const db = mysql.createConnection({
-    host: 'localhost',
-    user: 'root',
-    password: 'xyIPk4yl0846',   
-    database: 'seneir'
-});
+// ======================== MYSQL (SAFE MODE) ========================
+// Railway ไม่มี MySQL → กันระบบพัง
+let db = null;
 
-db.connect(err => {
-    if (err) {
-        console.error('❌ Database connection failed:', err);
-        return;
-    }
-    console.log('✅ Connected to MySQL Database');
-});
+try {
+    db = mysql.createConnection({
+        host: process.env.DB_HOST || 'localhost',
+        user: process.env.DB_USER || 'root',
+        password: process.env.DB_PASS || '',
+        database: process.env.DB_NAME || 'seneir'
+    });
 
-// ======================== LOGIN ========================
+    db.connect(err => {
+        if (err) {
+            console.warn('⚠️ MySQL not connected (OK for prototype)');
+            db = null;
+        } else {
+            console.log('✅ Connected to MySQL Database');
+        }
+    });
+} catch (err) {
+    console.warn('⚠️ DB init skipped');
+    db = null;
+}
+
+// ======================== ROUTES ========================
+
+// Login page
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'public/login.html'));
 });
 
+// Health check (Railway)
+app.get('/health', (req, res) => {
+    res.send('OK');
+});
+
+// ======================== DEMO LOGIN ========================
 app.post('/login', (req, res) => {
     const { username, password } = req.body;
 
-    db.query(
-        'SELECT * FROM users WHERE username = ? AND password = ?', 
-        [username, password], 
-        (err, results) => {
-            if (err) throw err;
+    // ✅ Demo account สำหรับทดสอบ
+    if (username === 'student' && password === '1234') {
+        req.session.user = {
+            username: 'student',
+            role: 'student'
+        };
+        return res.redirect('/home');
+    }
 
-            if (results.length > 0) {
-                req.session.user = results[0];
-                res.redirect('/home');
-            } else {
-                res.send('<h3>❌ Login ผิดพลาด</h3><a href="/">กลับไปหน้า Login</a>');
-            }
-        }
-    );
+    res.send(`
+        <h3>❌ Login ผิดพลาด</h3>
+        <p><b>Demo Account สำหรับทดสอบ</b></p>
+        <p>Username: <b>student</b></p>
+        <p>Password: <b>1234</b></p>
+        <a href="/">กลับไปหน้า Login</a>
+    `);
 });
 
-// ======================== HOME PAGE ========================
+// ======================== HOME ========================
 app.get('/home', (req, res) => {
-    if (req.session.user) {
-        res.sendFile(path.join(__dirname, 'public/home.html'));
-    } else {
-        res.redirect('/');
+    if (!req.session.user) {
+        return res.redirect('/');
     }
+    res.sendFile(path.join(__dirname, 'public/home.html'));
 });
 
 // ======================== API: SCHEDULE ========================
-// ======================== API: SCHEDULE ========================
-app.post('/api/schedule', (req, res) => {
-    const { subject, credit, day, time, teacher } = req.body;
-
-    // ถ้าต้องการ ความปลอดภัย: ตรวจรูปแบบเวลา (simple)
-    // time ควรเป็น "HH:MM-HH:MM"
-    if (!subject || !day || !time) {
-        return res.status(400).json({ error: 'กรุณากรอก subject, day, time ให้ครบ' });
-    }
-
-    db.query(
-        'INSERT INTO schedule (subject, credit, day, time, teacher) VALUES (?, ?, ?, ?, ?)',
-        [subject, credit || null, day, time, teacher || null],
-        (err, result) => {
-            if (err) {
-                console.error(err);
-                return res.status(500).json({ error: err });
-            }
-            res.json({ message: '✅ เพิ่มตารางเรียนสำเร็จ' });
-        }
-    );
-});
-
-
-
 app.get('/api/schedule', (req, res) => {
-    db.query(
-        'SELECT id, subject, credit, day, time, teacher FROM schedule',
-        (err, results) => {
-            if (err) return res.status(500).json({ error: err });
-            res.json(results);
-        }
-    );
+    if (!db) {
+        // mock data สำหรับ demo
+        return res.json([
+            { day: 'จันทร์', subject: 'Web Programming', time: '09:00-12:00' },
+            { day: 'พฤหัสบดี', subject: 'Software Engineering', time: '13:00-16:00' }
+        ]);
+    }
+
+    db.query('SELECT subject, day, time FROM schedule', (err, results) => {
+        if (err) return res.json([]);
+        res.json(results);
+    });
 });
 
 // ======================== API: ASSIGNMENTS ========================
-app.post('/api/assignments', (req, res) => {
-    const { title, due_date, course } = req.body;
-
-    db.query(
-        'INSERT INTO assignments (title, due_date, course) VALUES (?, ?, ?)',
-        [title, due_date, course],
-        (err) => {
-            if (err) return res.status(500).json({ error: err });
-            res.json({ message: '✅ เพิ่มงานที่ต้องส่งสำเร็จ' });
-        }
-    );
-});
-
 app.get('/api/assignments', (req, res) => {
+    if (!db) {
+        // mock data
+        return res.json([
+            { title: 'Senior Project Proposal', due_date: '2025-09-01', course: 'DST' },
+            { title: 'Use Case Diagram', due_date: '2025-09-05', course: 'SE' }
+        ]);
+    }
+
     db.query(
         'SELECT title, due_date, course FROM assignments',
         (err, results) => {
-            if (err) return res.status(500).json({ error: err });
+            if (err) return res.json([]);
             res.json(results);
         }
     );
 });
 
 // ======================== API: NEWS ========================
-app.post('/api/news', (req, res) => {
-    const { message } = req.body;
-
-    db.query(
-        'INSERT INTO news (message) VALUES (?)',
-        [message],
-        (err) => {
-            if (err) return res.status(500).json({ error: err });
-            res.json({ message: '✅ เพิ่มข่าวสารสำเร็จ' });
-        }
-    );
-});
-
 app.get('/api/news', (req, res) => {
+    if (!db) {
+        return res.json([
+            { message: '📢 ใกล้ถึงเดดไลน์ Senior Project', created_at: 'วันนี้' }
+        ]);
+    }
+
     db.query(
         'SELECT message, created_at FROM news ORDER BY created_at DESC',
         (err, results) => {
-            if (err) return res.status(500).json({ error: err });
+            if (err) return res.json([]);
             res.json(results);
         }
     );
 });
 
-// ======================== UPDATE + DELETE SCHEDULE ========================
-app.put("/api/updateSchedule/:id", (req, res) => {
-    const { id } = req.params;
-    const { name, credit, day, time, teacher } = req.body;
-
-    const sql = `
-        UPDATE schedule 
-        SET subject = ?, credit = ?, day = ?, time = ?, teacher = ?
-        WHERE id = ?
-    `;
-
-    db.query(sql, [name, credit || null, day, time, teacher || null, id], (err) => {
-        if (err) return res.status(500).json({ message: "❌ อัปเดตไม่สำเร็จ" });
-        res.json({ message: "✅ อัปเดตข้อมูลสำเร็จ" });
+// ======================== LOGOUT ========================
+app.get('/logout', (req, res) => {
+    req.session.destroy(() => {
+        res.redirect('/');
     });
 });
 
-
-app.delete("/api/deleteSchedule/:id", (req, res) => {
-    const { id } = req.params;
-
-    db.query("DELETE FROM schedule WHERE id = ?", [id], (err) => {
-        if (err) return res.status(500).json({ message: "❌ ลบไม่สำเร็จ" });
-        res.json({ message: "✅ ลบข้อมูลสำเร็จ" });
-    });
-});
-
-// ======================== RUN SERVER ========================
+// ======================== START SERVER ========================
 app.listen(PORT, () => {
-    console.log(`🚀 Server running on http://localhost:${PORT}`);
+    console.log(`🚀 Server running on port ${PORT}`);
 });
