@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <title>Interface Page</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="home-page">
+
+  <!-- Navbar -->
+  <header class="navbar">
+    <h1>📘 Interface</h1>
+
+    <!-- Profile Icon -->
+    <div class="nav-profile">
+      <a href="profile.html" class="profile-btn">
+        <img
+          src="https://cdn-icons-png.flaticon.com/512/847/847969.png"
+          alt="Profile"
+        />
+        <span>Profile</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Main Layout -->
+  <div class="home-container">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <h2>เมนู</h2>
+      <ul>
+        <li><a href="home.html">📊 Dashboard</a></li>
+        <li><a href="risk.html">⚠️ Risk Management & Performance</a></li>
+        <li><a href="#">📅 Calendar (Sync)</a></li>
+        <li><a href="backlog.html">📂 Backlog</a></li>
+        <li><a href="#">🆘 การ์ดช่วยชีวิต</a></li>
+        <li><a href="Interface.html" class="active">📘 Interface</a></li>
+      </ul>
+    </aside>
+
+    <!-- Content Area -->
+    <main class="dashboard interface-page">
+
+      <div class="interface-header">
+        <h2>Interface</h2>
+        <button class="add-btn" id="addCourseBtn">+ เพิ่มข้อมูล</button>
+      </div>
+
+      <!-- ช่องกรอกข้อมูล -->
+      <div class="input-group">
+        <input type="text" id="courseName" placeholder="ชื่อรายวิชา">
+        <input type="text" id="courseDay" placeholder="วันที่เรียน">
+      </div>
+
+      <!-- รายการวิชา -->
+      <div class="course-list" id="courseList">
+        <p class="placeholder">
+          ยังไม่มีรายวิชาในระบบ กรุณากด “+ เพิ่มข้อมูล”
+        </p>
+      </div>
+
+      <!-- ตารางเรียนแบบ Block -->
+      <h2 style="margin-top:20px;">📅 ตารางเรียน</h2>
+      <div id="weeklySchedule"></div>
+
+    </main>
+  </div>
+
+  <!-- Script -->
+  <script src="script.js"></script>
+
+</body>
+</html>

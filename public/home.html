@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Student Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+
+  <!-- n8n Chat Widget -->
+  <link href="https://cdn.jsdelivr.net/npm/@n8n/chat/dist/style.css" rel="stylesheet" />
+</head>
+
+<body class="home-page">
+
+  <!-- Navbar -->
+  <header class="navbar">
+    <h1>🎓 Student Dashboard</h1>
+
+    <!-- Profile Icon -->
+    <div class="nav-profile">
+      <a href="profile.html" class="profile-btn">
+        <img
+          src="https://cdn-icons-png.flaticon.com/512/847/847969.png"
+          alt="Profile"
+        />
+        <span>Profile</span>
+      </a>
+    </div>
+  </header>
+
+  <div class="home-container">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <h2>เมนู</h2>
+      <ul>
+        <li><a href="home.html">📊 Dashboard</a></li>
+        <li><a href="risk.html">⚠️ Risk Management & Performance</a></li>
+        <li><a href="#">📅 Calendar (Sync)</a></li>
+        <li><a href="backlog.html">📂 Backlog</a></li>
+        <li><a href="#">🆘 การ์ดช่วยชีวิต</a></li>
+        <li><a href="Interface.html">📘 Interface</a></li>
+      </ul>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="dashboard">
+
+      <!-- ตารางเรียน -->
+      <section class="card">
+        <h2>📅 ตารางเรียน</h2>
+        <div id="dashboardSchedule" class="dashboard-schedule"></div>
+        <div style="text-align:right; margin-top:8px;">
+          <a href="Interface.html" style="font-size:13px;">
+            ดูตารางเรียนทั้งหมด →
+          </a>
+        </div>
+      </section>
+
+      <!-- งานที่ต้องส่ง -->
+      <section class="card">
+        <h2>📝 งานที่ต้องส่ง</h2>
+        <ul id="assignmentList"></ul>
+      </section>
+
+      <!-- ข่าวสาร -->
+      <section class="card">
+        <h2>📢 ข่าวสาร</h2>
+        <ul id="newsList"></ul>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- โหลดข้อมูล hardcode งาน -->
+  <script src="assignments-data.js"></script>
+
+  <!-- n8n Chat -->
+  <script type="module">
+    import { createChat } from 'https://cdn.jsdelivr.net/npm/@n8n/chat/dist/chat.bundle.es.js';
+
+    createChat({
+      webhookUrl: 'https://panyapat951.app.n8n.cloud/webhook/2e1ccaf7-ab22-4c9e-ab97-4fa7100dfa2c/chat',
+      mode: 'window',
+      showWelcomeScreen: true,
+      initialMessages: ['สวัสดีครับ 👋 มีอะไรให้ผมช่วยไหม'],
+      i18n: {
+        en: {
+          title: 'สวัสดีครับ 👋',
+          subtitle: 'ผู้ช่วยนักศึกษา',
+          inputPlaceholder: 'พิมพ์ข้อความที่นี่...',
+          getStarted: 'เริ่มต้น'
+        }
+      }
+    });
+  </script>
+
+  <!-- Logic -->
+  <script>
+    /* =========================
+       ตารางเรียน (เดิม)
+    ========================= */
+    fetch('/api/schedule')
+      .then(res => res.json())
+      .then(data => {
+        const container = document.getElementById('dashboardSchedule');
+
+        if (!data || data.length === 0) {
+          container.innerHTML = '<p style="color:#888;">ไม่มีตารางเรียน</p>';
+          return;
+        }
+
+        const dayOrder = ['จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์','อาทิตย์'];
+        const activeDays = dayOrder.filter(d => data.some(item => item.day === d));
+
+        container.style.setProperty('--day-count', activeDays.length);
+
+        let html = `<div class="mini-timetable"><div class="header empty"></div>`;
+        activeDays.forEach(day => html += `<div class="header">${day}</div>`);
+        html += `<div class="time">เวลา</div>`;
+
+        activeDays.forEach(day => {
+          const classes = data.filter(c => c.day === day);
+          if (classes.length > 0) {
+            html += `
+              <div class="class-block">
+                <strong>${classes[0].subject}</strong>
+                <div>${classes[0].time}</div>
+              </div>`;
+          } else {
+            html += `<div class="cell"></div>`;
+          }
+        });
+
+        html += `</div>`;
+        container.innerHTML = html;
+      });
+
+    /* =========================
+       งานที่ต้องส่ง (hardcode prototype)
+    ========================= */
+    const list = document.getElementById("assignmentList");
+
+    if (!window.ASSIGNMENTS || window.ASSIGNMENTS.length === 0) {
+      list.innerHTML = "<li style='color:#888;'>ไม่มีงานที่ต้องส่ง</li>";
+    } else {
+      window.ASSIGNMENTS.forEach(item => {
+        const li = document.createElement("li");
+        li.textContent = `${item.title} - ${item.due_date} (${item.course})`;
+
+        if (item.status === "pending") li.style.color = "#e67e22";
+        if (item.status === "submitted") li.style.color = "#2ecc71";
+        if (item.status === "submitted_wait") li.style.color = "#3498db";
+
+        list.appendChild(li);
+      });
+    }
+
+    /* =========================
+       ข่าวสาร (เดิม)
+    ========================= */
+    fetch('/api/news')
+      .then(res => res.json())
+      .then(data => {
+        const list = document.getElementById("newsList");
+        if (!data || data.length === 0) {
+          list.innerHTML = "<li style='color:#888;'>ไม่มีข่าวสาร</li>";
+          return;
+        }
+        data.forEach(item => {
+          const li = document.createElement("li");
+          li.textContent = `${item.created_at}: ${item.message}`;
+          list.appendChild(li);
+        });
+      });
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>GPA Evaluation - Prototype</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="home-page">
+
+  <!-- Navbar -->
+  <header class="navbar">
+    <h1>📊 ข้อมูลส่วนตัว</h1>
+
+    <div class="nav-profile">
+      <a href="home.html" class="profile-btn">
+        <img src="https://cdn-icons-png.flaticon.com/512/847/847969.png" alt="Profile">
+        <span>Dashboard</span>
+      </a>
+    </div>
+  </header>
+
+  <div class="home-container">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <h2>เมนู</h2>
+      <ul>
+        <li><a href="home.html">📊 Dashboard</a></li>
+        <li><a href="risk.html">⚠️ Risk Management & Performance</a></li>
+        <li><a href="#">📅 Calendar (Sync)</a></li>
+        <li><a href="#">📂 Backlog</a></li>
+        <li><a href="#">🆘 การ์ดช่วยชีวิต</a></li>
+        <li><a href="Interface.html">📘 Interface</a></li>
+      </ul>
+    </aside>
+
+    <!-- Main -->
+    <main class="dashboard">
+
+      <section class="card">
+        <h2>🎓 ข้อมูลเพื่อคำนวณเกรดเฉลี่ย</h2>
+
+        <p style="font-size:14px; color:#666;">
+          หน้านี้ใช้สำหรับทดลองประเมินเกรดเฉลี่ยสะสม  
+          จากข้อมูลผลการเรียนเดิมและเกรดที่คาดว่าจะได้ในเทอมนี้
+        </p>
+
+        <form class="profile-form" onsubmit="calculateGPA(event)">
+
+          <label>เกรดเฉลี่ยสะสมก่อนหน้า (GPA เดิม)</label>
+          <input type="number" step="0.01" id="oldGPA" placeholder="เช่น 2.85" required>
+
+          <label>หน่วยกิตสะสมก่อนหน้า</label>
+          <input type="number" id="oldCredits" placeholder="เช่น 90" required>
+
+          <label>เกรดที่คาดว่าจะได้ในเทอมนี้</label>
+          <select id="expectedGrade" required>
+            <option value="">-- เลือกเกรด --</option>
+            <option value="4">A</option>
+            <option value="3.5">B+</option>
+            <option value="3">B</option>
+            <option value="2.5">C+</option>
+            <option value="2">C</option>
+            <option value="1.5">D+</option>
+            <option value="1">D</option>
+            <option value="0">F</option>
+          </select>
+
+          <label>หน่วยกิตของเทอมนี้</label>
+          <input type="number" id="newCredits" placeholder="เช่น 18" required>
+
+          <button type="submit">คำนวณเกรดเฉลี่ยใหม่</button>
+        </form>
+
+        <div id="gpaResult" style="margin-top:16px;"></div>
+
+        <p style="font-size:13px; color:#888; margin-top:10px;">
+          * ใช้เพื่อการทดลองและประเมินคุณภาพการใช้งานเท่านั้น
+        </p>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    function calculateGPA(event) {
+      event.preventDefault();
+
+      const oldGPA = parseFloat(document.getElementById("oldGPA").value);
+      const oldCredits = parseFloat(document.getElementById("oldCredits").value);
+      const newGrade = parseFloat(document.getElementById("expectedGrade").value);
+      const newCredits = parseFloat(document.getElementById("newCredits").value);
+
+      const resultBox = document.getElementById("gpaResult");
+
+      if (
+        isNaN(oldGPA) || isNaN(oldCredits) ||
+        isNaN(newGrade) || isNaN(newCredits)
+      ) {
+        resultBox.innerHTML = "<p style='color:orange;'>⚠️ กรุณากรอกข้อมูลให้ครบถ้วน</p>";
+        return;
+      }
+
+      const newGPA =
+        ((oldGPA * oldCredits) + (newGrade * newCredits)) /
+        (oldCredits + newCredits);
+
+      let risk = "";
+      let color = "";
+
+      if (newGPA >= 2.5) {
+        risk = "🟢 ปลอดภัย";
+        color = "green";
+      } else if (newGPA >= 2.0) {
+        risk = "🟡 ควรระวัง";
+        color = "orange";
+      } else {
+        risk = "🔴 เสี่ยง";
+        color = "red";
+      }
+
+      resultBox.innerHTML = `
+        <div style="padding:12px; background:#f8f8f8; border-radius:8px;">
+          <strong>ผลการประเมิน</strong><br>
+          เกรดเฉลี่ยใหม่โดยประมาณ: <strong>${newGPA.toFixed(2)}</strong><br>
+          ระดับความเสี่ยง: <span style="color:${color}; font-weight:bold;">${risk}</span>
+        </div>
+      `;
+    }
+  </script>
+
+</body>
+</html>

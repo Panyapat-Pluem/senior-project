@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <title>Backlog - Student Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="home-page">
+
+  <!-- Navbar -->
+  <header class="navbar">
+    <h1>📂 Backlog</h1>
+  </header>
+
+  <div class="home-container">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <h2>เมนู</h2>
+      <ul>
+        <li><a href="home.html">📊 Dashboard</a></li>
+        <li><a href="risk.html">⚠️ Risk Management & Performance</a></li>
+        <li><a href="#">📅 Calendar (Sync)</a></li>
+        <li><a href="backlog.html" class="active">📂 Backlog</a></li>
+        <li><a href="#">🆘 การ์ดช่วยชีวิต</a></li>
+        <li><a href="Interface.html">📘 Interface</a></li>
+      </ul>
+    </aside>
+
+    <!-- Main -->
+    <main class="dashboard">
+
+      <section class="card backlog-wide">
+
+        <!-- Header -->
+        <div class="backlog-header">
+          <h2>📋 รายการงาน</h2>
+          <button class="add-btn">➕ เพิ่มงาน</button>
+        </div>
+
+        <!-- Search -->
+        <input
+          type="text"
+          id="searchInput"
+          placeholder="ค้นหางาน เช่น Lab, Project, วิชา..."
+          class="backlog-search"
+        >
+
+        <!-- Filter -->
+        <div class="filter-group">
+          <button class="filter-btn active" data-filter="all">ทั้งหมด</button>
+          <button class="filter-btn overdue" data-filter="overdue">เลยกำหนด</button>
+          <button class="filter-btn pending" data-filter="pending">ยังไม่ได้ส่ง</button>
+          <button class="filter-btn review" data-filter="review">ส่งแล้วแต่ยังไม่รู้คะแนน</button>
+          <button class="filter-btn done" data-filter="done">ส่งแล้ว</button>
+        </div>
+
+        <!-- Table -->
+        <table class="backlog-table" id="backlogTable">
+          <thead>
+            <tr>
+              <th>งาน</th>
+              <th>วันที่</th>
+              <th>สถานะ</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-status="overdue">
+              <td>Lab 2 (Advance Cyber Security)</td>
+              <td class="date-danger">2025-09-18</td>
+              <td><span class="status overdue">เลยกำหนด</span></td>
+            </tr>
+            <tr data-status="pending">
+              <td>Lab 4 (Advance Cyber Security)</td>
+              <td class="date-warning">2025-09-27</td>
+              <td><span class="status pending">ยังไม่ได้ส่ง</span></td>
+            </tr>
+            <tr data-status="pending">
+              <td>Lab 6 (Advance Cyber Security)</td>
+              <td class="date-warning">2025-10-28</td>
+              <td><span class="status pending">ยังไม่ได้ส่ง</span></td>
+            </tr>
+            <tr data-status="review">
+              <td>Phase 1 Project (Web Technology)</td>
+              <td class="date-info">2025-08-27</td>
+              <td><span class="status review">ส่งแล้วแต่ยังไม่รู้คะแนน</span></td>
+            </tr>
+            <tr data-status="done">
+              <td>Lab 1 (Advance Cyber Security)</td>
+              <td class="date-success">2025-08-27</td>
+              <td><span class="status done">ส่งแล้ว</span></td>
+            </tr>
+          </tbody>
+        </table>
+
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Logic -->
+  <script>
+    const filterButtons = document.querySelectorAll('.filter-btn');
+    const rows = document.querySelectorAll('#backlogTable tbody tr');
+    const searchInput = document.getElementById('searchInput');
+
+    function applyFilter() {
+      const activeFilter = document.querySelector('.filter-btn.active').dataset.filter;
+      const keyword = searchInput.value.toLowerCase();
+
+      rows.forEach(row => {
+        const status = row.dataset.status;
+        const text = row.innerText.toLowerCase();
+
+        const matchFilter = activeFilter === 'all' || status === activeFilter;
+        const matchSearch = text.includes(keyword);
+
+        row.style.display = (matchFilter && matchSearch) ? '' : 'none';
+      });
+    }
+
+    filterButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        filterButtons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        applyFilter();
+      });
+    });
+
+    searchInput.addEventListener('input', applyFilter);
+  </script>
+
+</body>
+</html>

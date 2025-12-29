@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Risk Management - Student Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    .chart-container {
+      position: relative;
+      width: 220px;
+      height: 220px;
+      margin: 0 auto;
+    }
+    .chart-center {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 1.8rem;
+      font-weight: bold;
+      color: #c0392b;
+    }
+  </style>
+</head>
+
+<body class="home-page">
+
+  <!-- Navbar -->
+  <header class="navbar">
+    <h1>⚠️ Risk Management & Performance</h1>
+
+    <!-- Profile Icon -->
+    <div class="nav-profile">
+      <a href="profile.html" class="profile-btn">
+        <img
+          src="https://cdn-icons-png.flaticon.com/512/847/847969.png"
+          alt="Profile"
+        />
+        <span>Profile</span>
+      </a>
+    </div>
+  </header>
+
+  <div class="home-container">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <h2>เมนู</h2>
+      <ul>
+        <li><a href="home.html">📊 Dashboard</a></li>
+        <li><a href="risk.html" class="active">⚠️ Risk Management & Performance</a></li>
+        <li><a href="#">📅 Calendar (Sync)</a></li>
+        <li><a href="backlog.html">📂 Backlog</a></li>
+        <li><a href="#">🆘 การ์ดช่วยชีวิต</a></li>
+        <li><a href="Interface.html">📘 Interface</a></li>
+      </ul>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="dashboard">
+
+      <!-- ความเสี่ยงเกรดตก -->
+      <section class="card risk-card">
+        <h2>📉 ความเสี่ยงเกรดตก</h2>
+
+        <label>
+          คะแนนที่ทำได้:
+          <input type="number" id="scoreEarned" placeholder="กรอกคะแนนที่ได้">
+        </label><br>
+
+        <label>
+          คะแนนเต็มทั้งหมด:
+          <input type="number" id="totalScore" placeholder="กรอกคะแนนเต็ม">
+        </label><br>
+
+        <button onclick="calculateRisk()">คำนวณความเสี่ยง</button>
+        <p id="riskResult"></p>
+      </section>
+
+      <!-- งานค้าง -->
+      <section class="card">
+        <h2>📝 งานค้าง</h2>
+        <ul id="taskRiskList"></ul>
+      </section>
+
+      <!-- การขาดเรียน -->
+      <section class="card">
+        <h2>🚫 การขาดเรียน</h2>
+        <div class="chart-container">
+          <canvas id="absenceChart" width="200" height="200"></canvas>
+          <div id="absencePercent" class="chart-center">0%</div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    /* =========================
+       คำนวณความเสี่ยงเกรดตก
+    ========================= */
+    function calculateRisk() {
+      const earned = parseFloat(document.getElementById('scoreEarned').value);
+      const total = parseFloat(document.getElementById('totalScore').value);
+      const result = document.getElementById('riskResult');
+
+      if (isNaN(earned) || isNaN(total) || total <= 0) {
+        result.textContent = "⚠️ กรุณากรอกคะแนนให้ถูกต้อง";
+        result.style.color = "orange";
+        return;
+      }
+
+      const percent = (earned / total) * 100;
+      if (percent < 50) {
+        result.textContent = `❗ คะแนน ${percent.toFixed(2)}% → เสี่ยงเกรดตก`;
+        result.style.color = "red";
+      } else {
+        result.textContent = `✅ คะแนน ${percent.toFixed(2)}% → ปลอดภัย`;
+        result.style.color = "green";
+      }
+    }
+
+    /* =========================
+       โหลดงานค้าง
+    ========================= */
+    fetch('/api/assignments')
+      .then(res => res.json())
+      .then(data => {
+        const list = document.getElementById("taskRiskList");
+        if (!data || data.length === 0) {
+          list.innerHTML = "<li style='color:#888;'>ไม่มีงานค้าง</li>";
+          return;
+        }
+        data.forEach(item => {
+          if (!item.submitted) {
+            const li = document.createElement("li");
+            li.textContent = `${item.title} (Due: ${item.due_date})`;
+            list.appendChild(li);
+          }
+        });
+      });
+
+    /* =========================
+       กราฟการขาดเรียน
+    ========================= */
+    fetch('/api/absences')
+      .then(res => res.json())
+      .then(data => {
+        const count = data.count;
+        const limit = 5;
+        const percent = Math.min((count / limit) * 100, 100);
+
+        document.getElementById("absencePercent").textContent =
+          `${percent.toFixed(0)}%`;
+
+        const ctx = document.getElementById("absenceChart").getContext("2d");
+        new Chart(ctx, {
+          type: 'doughnut',
+          data: {
+            datasets: [{
+              data: [count, limit - count],
+              backgroundColor: ['#e74c3c', '#f5f5f5'],
+              borderWidth: 3,
+              borderRadius: 5,
+              spacing: 2
+            }]
+          },
+          options: {
+            cutout: '75%',
+            rotation: -90,
+            plugins: {
+              legend: { display: false },
+              tooltip: { enabled: false }
+            },
+            animation: {
+              animateRotate: true,
+              duration: 1200
+            }
+          }
+        });
+      });
+  </script>
+
+</body>
+</html>
